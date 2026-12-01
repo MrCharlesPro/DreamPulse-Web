@@ -1,0 +1,48 @@
+# Repo DreamPulse-Web (Angular PWA). Copiar a: .github/workflows/deploy.yml
+# En cada push a main: compila en producción y publica en GitHub Pages.
+# Requisito: Settings → Pages → Source = "GitHub Actions".
+name: Despliegue web DreamPulse
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Compilar (producción)
+        run: npx ng build --configuration production --base-href "/${{ github.event.repository.name }}/"
+      - name: Preparar carpeta de salida
+        id: dist
+        run: |
+          DIR=$(ls -d dist/*/browser | head -n 1)
+          cp "$DIR/index.html" "$DIR/404.html"   # rutas de Angular en GitHub Pages
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ steps.dist.outputs.dir }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
