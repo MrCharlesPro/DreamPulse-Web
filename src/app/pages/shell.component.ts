@@ -39,6 +39,9 @@ const TITLES: Record<string, string> = {
         <h2>{{ title() }}</h2>
         <p class="muted">{{ todayLabel }}</p>
       </header>
+      @if (data.offlineNotice(); as notice) {
+        <div class="offline-notice" role="status" aria-live="polite">{{ notice }}</div>
+      }
       <router-outlet />
     </main>
   </div>`,
